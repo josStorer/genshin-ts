@@ -8,7 +8,11 @@ import {
   resolveGraphIdForGraph
 } from '../../runtime/graph_defaults.js'
 import type { ClientIRDocument } from '../../runtime/IR.js'
-import type { DictKeyType, DictValueType } from '../../runtime/value.js'
+import {
+  assertInt32LiteralForIrType,
+  type DictKeyType,
+  type DictValueType
+} from '../../runtime/value.js'
 import { CLIENT_ERROR_CODES, clientNodegraphError } from '../../shared/client_capability_errors.js'
 import {
   CLIENT_ENUM_VALUES,
@@ -82,10 +86,31 @@ function isValueArg(arg: IrArg | null | undefined): arg is ValueArg {
   return arg != null && arg.type !== 'conn'
 }
 
+const INT32_CLIENT_VAR_TYPE_LABEL: Record<number, string> = {
+  3: 'int',
+  4: 'int_list',
+  14: 'guid',
+  15: 'guid_list',
+  16: 'faction',
+  18: 'config_id',
+  19: 'prefab_id',
+  20: 'config_id_list',
+  21: 'prefab_id_list',
+  25: 'faction_list'
+}
+
+function assertClientPinInt32(clientVarType: number, value: unknown) {
+  const irType = INT32_CLIENT_VAR_TYPE_LABEL[clientVarType]
+  if (irType) {
+    assertInt32LiteralForIrType(irType, value)
+  }
+}
+
 function toPinLiteral(clientVarType: number, value: unknown, argIndex: number, nodeType: string) {
   if (clientVarType === CLIENT_VAR_TYPE_ENUM && typeof value === 'string') {
     return CLIENT_ENUM_VALUES[value] ?? parseEnumValue(value, argIndex, nodeType).enumValue
   }
+  assertClientPinInt32(clientVarType, value)
   return value
 }
 
@@ -336,6 +361,7 @@ function applyMultipleBranches(
   }
   if (caseValues.length) {
     const casesPin = resolvedVariantPin(metadata, variant, 'input', 1)
+    assertClientPinInt32(casesPin.clientVarType, caseValues)
     setInPinValue(
       node,
       1,
@@ -702,7 +728,8 @@ function dictSlotValue(
   if (isValueArg(arg)) {
     const literal =
       Array.isArray(arg.value) && arg.type.endsWith('_list')
-        ? client_list_literal_value(clientVarType, arg.value)
+        ? (assertClientPinInt32(clientVarType, arg.value),
+          client_list_literal_value(clientVarType, arg.value))
         : client_literal_value(clientVarType, toPinLiteral(clientVarType, arg.value, 0, nodeType))
     return client_wrapped_value(ioc, literal)
   }

@@ -7,6 +7,7 @@ import type {
   Variable
 } from './IR.js'
 import {
+  assertInt32,
   bool,
   configId,
   dict,
@@ -139,7 +140,7 @@ function parseScalarLiteral(name: string, raw: unknown): ScalarLiteral | null {
   if (raw instanceof bool) return { type: 'bool', value: ensureLiteralValue(raw, 'bool', name) }
   if (typeof raw === 'boolean') return { type: 'bool', value: raw }
   if (raw instanceof int) return { type: 'int', value: ensureLiteralValue(raw, 'int', name) }
-  if (typeof raw === 'bigint') return { type: 'int', value: Number(raw) }
+  if (typeof raw === 'bigint') return { type: 'int', value: Number(assertInt32(raw, 'int')) }
   if (raw instanceof float) return { type: 'float', value: ensureLiteralValue(raw, 'float', name) }
   if (typeof raw === 'number') return { type: 'float', value: raw }
   if (raw instanceof str) return { type: 'str', value: ensureLiteralValue(raw, 'str', name) }
@@ -262,12 +263,12 @@ function parseListValue(name: string, raw: unknown): ParsedList | null {
 
 function parseDictKey(name: string, raw: unknown): { type: DictKeyType; value: unknown } {
   if (raw instanceof int) return { type: 'int', value: ensureLiteralValue(raw, 'int', name) }
-  if (typeof raw === 'bigint') return { type: 'int', value: Number(raw) }
+  if (typeof raw === 'bigint') return { type: 'int', value: Number(assertInt32(raw, 'int')) }
   if (typeof raw === 'number') {
     if (!Number.isInteger(raw)) {
       throw new Error(`[error] ${name}: dict key number must be an integer`)
     }
-    return { type: 'int', value: raw }
+    return { type: 'int', value: Number(assertInt32(raw, 'int')) }
   }
   if (raw instanceof str) return { type: 'str', value: ensureLiteralValue(raw, 'str', name) }
   if (typeof raw === 'string') return { type: 'str', value: raw }

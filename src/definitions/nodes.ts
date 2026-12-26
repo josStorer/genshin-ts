@@ -48,6 +48,8 @@ import {
   guid,
   GuidValue,
   int,
+  INT32_MAX,
+  INT32_MIN,
   IntValue,
   list,
   listLiteral,
@@ -532,11 +534,16 @@ function tryPrecomputeFloatBinary(
   return new float(result)
 }
 
+function tryMakePrecomputedInt(v: bigint): int | null {
+  if (v < INT32_MIN || v > INT32_MAX) return null
+  return new int(v)
+}
+
 function tryPrecomputeIntUnary(v: value, op: (a: bigint) => bigint): int | null {
   if (!isPrecomputeEnabled()) return null
   const raw = readLiteralInt(v)
   if (raw === null) return null
-  return new int(op(raw))
+  return tryMakePrecomputedInt(op(raw))
 }
 
 function tryPrecomputeIntBinary(
@@ -548,7 +555,7 @@ function tryPrecomputeIntBinary(
   const av = readLiteralInt(a)
   const bv = readLiteralInt(b)
   if (av === null || bv === null) return null
-  return new int(op(av, bv))
+  return tryMakePrecomputedInt(op(av, bv))
 }
 
 function tryPrecomputeBoolUnary(v: value, op: (a: boolean) => boolean): bool | null {
@@ -10122,7 +10129,8 @@ export class ServerExecutionFlowFunctions {
         const a = readLiteralInt(input1Obj)
         const b = readLiteralInt(input2Obj)
         if (a !== null && b !== null && b !== 0n) {
-          return new int(a / b) as unknown as RuntimeReturnValueTypeMap[T]
+          const pre = tryMakePrecomputedInt(a / b)
+          if (pre) return pre as unknown as RuntimeReturnValueTypeMap[T]
         }
       }
     }
@@ -10995,8 +11003,14 @@ export class ServerExecutionFlowFunctions {
       if (isPrecomputeEnabled()) {
         const a = readLiteralInt(baseObj)
         const b = readLiteralInt(exponentObj)
-        if (a !== null && b !== null && b >= 0n) {
-          return new int(a ** b) as unknown as RuntimeReturnValueTypeMap[T]
+        if (
+          a !== null &&
+          b !== null &&
+          b >= 0n &&
+          (b <= 31n || a === 0n || a === 1n || a === -1n)
+        ) {
+          const pre = tryMakePrecomputedInt(a ** b)
+          if (pre) return pre as unknown as RuntimeReturnValueTypeMap[T]
         }
       }
     }
@@ -11724,8 +11738,9 @@ export class ServerExecutionFlowFunctions {
     if (isPrecomputeEnabled()) {
       const v = readLiteralInt(valueObj)
       const c = readLiteralInt(leftShiftCountObj)
-      if (v !== null && c !== null && c >= 0n) {
-        return new int(v << c) as unknown as bigint
+      if (v !== null && c !== null && c >= 0n && c < 32n) {
+        const pre = tryMakePrecomputedInt(v << c)
+        if (pre) return pre as unknown as bigint
       }
     }
     const ref = this.registry.registerNode({
@@ -11761,8 +11776,9 @@ export class ServerExecutionFlowFunctions {
     if (isPrecomputeEnabled()) {
       const v = readLiteralInt(valueObj)
       const c = readLiteralInt(rightShiftCountObj)
-      if (v !== null && c !== null && c >= 0n) {
-        return new int(v >> c) as unknown as bigint
+      if (v !== null && c !== null && c >= 0n && c < 32n) {
+        const pre = tryMakePrecomputedInt(v >> c)
+        if (pre) return pre as unknown as bigint
       }
     }
     const ref = this.registry.registerNode({
