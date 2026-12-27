@@ -230,7 +230,8 @@ function makeConvertibleFactory<T extends ConvertibleTo>(
         if (parsed instanceof str && parsed.value !== undefined) {
           return parsed.value as ConvertToReturnTypeMap[T]
         }
-      } catch {
+      } catch (err) {
+        if (err instanceof RangeError) throw err
         // fall through to error below
       }
       throw new Error(`[error] ${type}(): unsupported input type`)
@@ -238,7 +239,8 @@ function makeConvertibleFactory<T extends ConvertibleTo>(
     let value: ConvertToReturnTypeMap[T] | null = null
     try {
       value = parseValue(v, type) as unknown as ConvertToReturnTypeMap[T]
-    } catch {
+    } catch (err) {
+      if (err instanceof RangeError) throw err
       // @ts-ignore allow
       value = convertIfNeeded(v, type)
     }
@@ -256,7 +258,8 @@ function makeBasicFactory<T extends keyof RuntimeReturnValueTypeMap>(
     try {
       // @ts-ignore allow
       return parseValue(v, type)
-    } catch {
+    } catch (err) {
+      if (err instanceof RangeError) throw err
       throw new Error(`[error] ${type}(): unsupported input type`)
     }
   }

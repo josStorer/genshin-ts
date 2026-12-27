@@ -14,7 +14,11 @@ import type {
   ValueType,
   Variable
 } from '../../runtime/IR.js'
-import type { DictKeyType, DictValueType } from '../../runtime/value.js'
+import {
+  assertInt32LiteralForIrType,
+  type DictKeyType,
+  type DictValueType
+} from '../../runtime/value.js'
 import { isListValueInfo, type ListValueInfo } from '../../runtime/variables.js'
 import type { NodeType } from '../../thirdparty/Genshin-Impact-Miliastra-Wonderland-Code-Node-Editor-Pack/gia_gen/nodes.js'
 import { Graph, Node, NodeIdFor, Pin, wrap_gia, type Root as GiaRoot } from '../gia_vendor.js'
@@ -203,12 +207,18 @@ function applyGraphVariables(graph: GiaGraph, graphId: number, variables: Variab
       }
       nodeType = dictNodeType(v.dict.k, v.dict.v)
       value = buildDictValue(v)
+      for (const [k, val] of value as [unknown, unknown][]) {
+        assertInt32LiteralForIrType(v.dict.k, k)
+        assertInt32LiteralForIrType(v.dict.v, val)
+      }
     } else if (v.type.endsWith('_list')) {
       nodeType = valueTypeToNodeType(v.type)
       value = buildListValue(v)
+      assertInt32LiteralForIrType(v.type, value)
     } else {
       nodeType = valueTypeToNodeType(v.type)
       value = v.value
+      assertInt32LiteralForIrType(v.type, value)
     }
     const graphVar = graph.add_graph_var(v.name, nodeType, v.exposed ?? false, value as never)
     if (graphVar && value === undefined) {

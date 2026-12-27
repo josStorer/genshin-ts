@@ -78,6 +78,7 @@
   "injector_signalMissing": "[error] Signal \"{{signal}}\" is not defined; injection failed. Define it in the editor and try again.",
   "injector_signalConflict": "[error] Signal \"{{signal}}\" has multiple node ids for {{kind}}: {{first}} vs {{second}}",
   "err_invalidValueType": "Invalid value type: {{type}}",
+  "err_int32OutOfRange": "[error] {{type}} value {{value}} exceeds signed 32-bit integer range [{{min}}, {{max}}]",
   "err_intListLikelyFloatList": "Expected int_list, but got {{actual}}. Did you pass a normal number[] and it was inferred as a float list? Use bigint literals to force an int list, e.g. [123n, 456, 789, ...], or explicitly specify the list type with the `list` helper function.",
   "err_dataTypeConversionFactionMustBeWired": "dataTypeConversion faction input must be a wired value (no literal).",
   "err_mergeGraphTypeMismatch": "[error] cannot merge different graph.type: {{a}} vs {{b}}",

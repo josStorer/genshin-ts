@@ -199,6 +199,60 @@ export class bool extends value {
   }
 }
 
+export const INT32_MIN = -2147483648n
+export const INT32_MAX = 2147483647n
+
+const INT32_SCALAR_IR_TYPES = new Set(['int', 'guid', 'prefab_id', 'config_id', 'faction'])
+
+export function assertInt32(val: bigint | number, type = 'int'): bigint {
+  let big: bigint
+  if (typeof val === 'bigint') {
+    big = val
+  } else if (Number.isInteger(val)) {
+    big = BigInt(val)
+  } else {
+    throw new RangeError(
+      t('err_int32OutOfRange', {
+        type,
+        value: String(val),
+        min: INT32_MIN.toString(),
+        max: INT32_MAX.toString()
+      })
+    )
+  }
+  if (big < INT32_MIN || big > INT32_MAX) {
+    throw new RangeError(
+      t('err_int32OutOfRange', {
+        type,
+        value: big.toString(),
+        min: INT32_MIN.toString(),
+        max: INT32_MAX.toString()
+      })
+    )
+  }
+  return big
+}
+
+export function assertInt32LiteralForIrType(irType: string, val: unknown): void {
+  if (val == null) return
+  if (INT32_SCALAR_IR_TYPES.has(irType)) {
+    if (typeof val === 'bigint' || typeof val === 'number') {
+      assertInt32(val, irType)
+    }
+    return
+  }
+  if (irType.endsWith('_list')) {
+    const baseType = irType.slice(0, -5)
+    if (INT32_SCALAR_IR_TYPES.has(baseType) && Array.isArray(val)) {
+      for (const item of val) {
+        if (typeof item === 'bigint' || typeof item === 'number') {
+          assertInt32(item, baseType)
+        }
+      }
+    }
+  }
+}
+
 export type IntValue = int | bigint | number
 export class int extends value {
   declare private readonly __brandInt: 'int'
@@ -207,7 +261,7 @@ export class int extends value {
   constructor(value?: bigint | number) {
     super(value)
     if (value !== undefined) {
-      this.value = BigInt(value)
+      this.value = assertInt32(value, 'int')
     }
   }
 
@@ -329,6 +383,7 @@ export class guid extends value {
   constructor(value?: bigint | number) {
     super(value)
     if (value !== undefined) {
+      assertInt32(value, 'guid')
       this.value = new int(value)
     }
   }
@@ -382,6 +437,7 @@ export class prefabId extends value {
   constructor(value?: bigint | number) {
     super(value)
     if (value !== undefined) {
+      assertInt32(value, 'prefab_id')
       this.value = new int(value)
     }
   }
@@ -401,6 +457,7 @@ export class configId extends value {
   constructor(value?: bigint | number) {
     super(value)
     if (value !== undefined) {
+      assertInt32(value, 'config_id')
       this.value = new int(value)
     }
   }
@@ -420,6 +477,7 @@ export class faction extends value {
   constructor(value?: bigint | number) {
     super(value)
     if (value !== undefined) {
+      assertInt32(value, 'faction')
       this.value = new int(value)
     }
   }
@@ -705,6 +763,13 @@ export class listLiteral<K extends ListConcreteType = ListConcreteType> extends 
 
   constructor(type: K, items: RuntimeReturnValueTypeMap[K][] | null = []) {
     super(type)
+    if (items && INT32_SCALAR_IR_TYPES.has(type)) {
+      for (const item of items) {
+        if (typeof item === 'bigint' || typeof item === 'number') {
+          assertInt32(item, type)
+        }
+      }
+    }
     this.items = items
     this.markLiteral()
   }

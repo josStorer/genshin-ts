@@ -1,3 +1,4 @@
+import { assertInt32LiteralForIrType } from '../../runtime/value.js'
 import { Pin } from '../gia_vendor.js'
 import { GiaNode } from './index.js'
 import { parseEnumValue } from './mappings.js'
@@ -115,6 +116,8 @@ export function setLiteralArgValue(
       `[error] unsupported literal arg type "${argType}" at arg #${argIndex} of ${nodeType} (id=${giaNode.NodeIndex})`
     )
   }
+
+  assertInt32LiteralForIrType(argType, value)
 
   const pin = ensureInputPin(giaNode, pinIndex)
 

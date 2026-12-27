@@ -78,6 +78,7 @@
   "injector_signalMissing": "[error] 信号“{{signal}}”未定义，注入失败，请先在编辑器内定义信号再进行注入",
   "injector_signalConflict": "[error] 信号“{{signal}}”在 {{kind}} 上存在多个节点 id：{{first}} vs {{second}}",
   "err_invalidValueType": "无效的值类型: {{type}}",
+  "err_int32OutOfRange": "[error] {{type}} 整数值 {{value}} 超出 32 位有符号整数范围 [{{min}}, {{max}}]",
   "err_intListLikelyFloatList": "期望的类型是 int_list，但实际得到的是 {{actual}}。你是否使用了常规的 number 数组作为参数，导致被识别为了 float 列表？你可以使用 bigint 字面量来强制将其处理为 int 列表，例如 [123n, 456, 789, ...]，或使用 `list` 辅助函数显式指定类型。",
   "err_dataTypeConversionFactionMustBeWired": "dataTypeConversion 的 faction 输入必须是连线类型，不能是字面量。",
   "err_mergeGraphTypeMismatch": "[error] 无法合并不同 graph.type：{{a}} vs {{b}}",
